@@ -10,19 +10,23 @@ var configuration = new ConfigurationBuilder()
     .AddEnvironmentVariables()
     .Build();
 // 1. Cargar configuración de rabbitMQ en la variable rabbitOptions y 
-// 2. Crear instancia de RabbitGameEventSubscriber con la configuración cargada.
 
-//--------
+RabbitMqConnectionOptions rabbitOptions = new RabbitMqConnectionOptions(configuration.GetSection("RabbitMQ")["HostName"] ?? "localhost",
+    configuration.GetSection("RabbitMQ")["UserName"] ?? "guest",
+    configuration.GetSection("RabbitMQ")["Password"] ?? "guest",
+    int.TryParse(configuration.GetSection("RabbitMQ")["Port"], out int port) ? port : 5672
+);
+
+// 2. Crear instancia de RabbitGameEventSubscriber con la configuración cargada.
+RabbitGameEventSubscriber? rabbitSubscriber = new RabbitGameEventSubscriber(rabbitOptions);
 
 
 // Aquí se crea el cliente gRPC y se pasa la dirección del servidor:
 await using var grpcClient = new GrpcGameClient(serverAddress);
-
-
 var ansiConsole = AnsiConsole.Console;
 
 //Cuando se esté implementando rabbitMQ, sustituir null por el suscriptor de eventos creado en el paso 2.
-var consoleGame = new ConsoleGame(grpcClient, null, ansiConsole);
+var consoleGame = new ConsoleGame(grpcClient, rabbitSubscriber, ansiConsole);
 if (Console.IsInputRedirected ||
     Console.IsOutputRedirected ||
     !ansiConsole.Profile.Capabilities.Interactive)
