@@ -24,8 +24,6 @@ var eventSubscriber = new RabbitGameEventSubscriber(rabbitOptions);
 
 // Aquí se crea el cliente gRPC y se pasa la dirección del servidor:
 await using var grpcClient = new GrpcGameClient(serverAddress);
-
-
 var ansiConsole = AnsiConsole.Console;
 
 //Cuando se esté implementando rabbitMQ, sustituir null por el suscriptor de eventos creado en el paso 2.
