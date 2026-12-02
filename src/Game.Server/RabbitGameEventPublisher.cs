@@ -96,7 +96,7 @@ public sealed class RabbitGameEventPublisher(RabbitMqConnectionOptions options)
                 await _channel.ExchangeDeclareAsync(
                     exchange: ConnectionOptions.ExchangeName,
                     type: ExchangeType.Topic,
-                    durable: false,
+                    durable: true,
                     autoDelete: false,
                     arguments: null,
                     cancellationToken: cancellationToken);

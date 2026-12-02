@@ -44,7 +44,7 @@ public sealed class GameGrpcService : GameService.GameServiceBase
         try
         {
             // llamar JoinGameAsync
-            var result = await _coordinator.JoinGameAsync(GameId, request.PlayerId, context.CancellationToken);
+            var result = await _coordinator.JoinGameAsync(request.Name, context.CancellationToken);
             //--------
 
             return new GameReply
@@ -110,8 +110,8 @@ public sealed class GameGrpcService : GameService.GameServiceBase
             {
                 State = ToContract(result.State),
                 PlayerId = result.PlayerId.ToString(),
-                Dice1 = result.Dice1,
-                Dice2 = result.Dice2,
+                FirstDie = result.FirstDie,
+                SecondDie = result.SecondDie,
                 EventDeliveryWarning = result.EventDeliveryWarning ?? string.Empty
             };
         }
