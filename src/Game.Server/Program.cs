@@ -42,6 +42,8 @@ builder.WebHost.ConfigureKestrel(options =>
 builder.Services.AddGrpc();
 builder.Services.AddSingleton<GameCoordinator>();
 builder.Services.AddSingleton<RandomDiceRoller>();
+builder.Services.AddSingleton<IDiceRoller>(sp => sp.GetRequiredService<RandomDiceRoller>());
+
 
 //--------
 
