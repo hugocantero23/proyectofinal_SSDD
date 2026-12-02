@@ -584,65 +584,62 @@ public sealed class ConsoleGame(
                 case "exit":
                     return true;
                 case "crear":
-                {
-                    var lastSeparator = arguments.LastIndexOf(' ');
-                    if (lastSeparator < 1 ||
-                        !int.TryParse(arguments[(lastSeparator + 1)..], out var playerCount))
                     {
-                        await output.WriteLineAsync("Uso: crear <nombre> <jugadores>");
+                        var lastSeparator = arguments.LastIndexOf(' ');
+                        if (lastSeparator < 1 ||
+                            !int.TryParse(arguments[(lastSeparator + 1)..], out var playerCount))
+                        {
+                            await output.WriteLineAsync("Uso: crear <nombre> <jugadores>");
+                            break;
+                        }
+
+                        var result = await gameClient.CreateGameAsync(
+                            arguments[..lastSeparator].Trim(),
+                            playerCount,
+                            cancellationToken);
+
+                        _gameId = result.GameId;
+                        _playerId = result.PlayerId;
+                        _currentState = result.State;
+                        _lastRoll = null;
+                        await output.WriteLineAsync($"Partida creada. Id: {result.GameId}");
                         break;
                     }
-
-                    var result = await gameClient.CreateGameAsync(
-                        arguments[..lastSeparator].Trim(),
-                        playerCount,
-                        cancellationToken);
-
-                        // asignar a _gameId, _playerId y _currentState con los valores de result
-                    _gameId = result.GameId ;
-                    _playerId = result.PlayerId;
-                    _currentState = result.State;
-                    _lastRoll = null;
-                    await output.WriteLineAsync($"Partida creada. Id: {result.GameId}");
-                    break;
-                }
                 case "unir":
-                {
-                    if (string.IsNullOrWhiteSpace(arguments))
                     {
-                        await output.WriteLineAsync("Uso: unir <nombre>");
+                        if (string.IsNullOrWhiteSpace(arguments))
+                        {
+                            await output.WriteLineAsync("Uso: unir <nombre>");
+                            break;
+                        }
+
+                        var pendingEvents = new List<GameEvent>();
+                        _eventsPendingGameAssociation = pendingEvents;
+                        JoinGameResult result;
+                        try
+                        {
+                            result = await gameClient.JoinGameAsync(arguments, cancellationToken);
+
+                        }
+                        finally
+                        {
+                            _eventsPendingGameAssociation = null;
+                        }
+
+                        _gameId = result.State.Id;
+                        _playerId = result.PlayerId;
+                        _currentState = result.State;
+                        _lastRoll = null;
+                        await output.WriteLineAsync($"Unido a la partida {result.State.Name}.");
+                        foreach (var gameEvent in pendingEvents.Where(gameEvent => gameEvent.GameId == _gameId))
+                        {
+                            ApplyGameEvent(gameEvent);
+                            await WriteEventAsync(gameEvent, output);
+                        }
+
+                        await WriteWarningAsync(result.EventDeliveryWarning, output);
                         break;
                     }
-
-                    var pendingEvents = new List<GameEvent>();
-                    _eventsPendingGameAssociation = pendingEvents;
-                    JoinGameResult result;
-                    try
-                    {
-                        // llamar JoinGameAsync(arguments, cancellationToken) y asignar a result
-                        result = await gameClient.JoinGameAsync(arguments, cancellationToken);
-
-                    }
-                    finally
-                    {
-                        _eventsPendingGameAssociation = null;
-                    }
-    
-                    // asignar a _gameId, _playerId y _currentState con los valores de result
-                    _gameId = result.State.Id;
-                    _playerId = result.PlayerId;
-                    _currentState = result.State;
-                    _lastRoll = null;
-                    await output.WriteLineAsync($"Unido a la partida {result.State.Name}.");
-                    foreach (var gameEvent in pendingEvents.Where(gameEvent => gameEvent.GameId == _gameId))
-                    {
-                        ApplyGameEvent(gameEvent);
-                        await WriteEventAsync(gameEvent, output);
-                    }
-
-                    await WriteWarningAsync(result.EventDeliveryWarning, output);
-                    break;
-                }
                 case "estado":
                     if (_gameId is not Guid statusGameId)
                     {
@@ -654,40 +651,34 @@ public sealed class ConsoleGame(
                     await WriteSnapshotAsync(_currentState, output);
                     break;
                 case "lanzar":
-            
+
                     Guid? rollGameId;
                     Guid? rollPlayerId;
 
-                    // 1. Comprueba que el jugador está en una partida. Verifica que _gameId y _playerId contienen identificadores GUID. Si alguno falta, escribe «Primero crea o únete a una partida.» y sal del caso actual con break. Si ambos son válidos, guárdalos como rollGameId y rollPlayerId.
                     if (_gameId is not Guid || _gameId is null || _playerId is not Guid || _playerId is null)
                     {
                         await output.WriteLineAsync("Primero crea o únete a una partida.");
                         break;
-                    } else
+                    }
+                    else
                     {
-                       rollGameId = _gameId;
-                       rollPlayerId = _playerId;
+                        rollGameId = _gameId;
+                        rollPlayerId = _playerId;
                     }
 
-                    // 2. Consulta el estado si no llegan eventos. Si _eventStreamAvailable es falso, llama de forma asíncrona a gameClient.GetStateAsync con rollGameId y cancellationToken. Muestra el estado obtenido mediante WriteSnapshotAsync, pasando también output.
                     if (!_eventStreamAvailable)
                     {
                         await gameClient.GetStateAsync(rollGameId ?? Guid.Empty, cancellationToken);
                     }
-                    
-                    // 3. Solicita la tirada. Llama a gameClient.RollAsync con los identificadores de partida y jugador y el token de cancelación. Espera el resultado y guárdalo en roll.
+
                     var roll = await gameClient.RollAsync(rollGameId ?? Guid.Empty, rollPlayerId ?? Guid.Empty, cancellationToken);
 
-                    // 4. Actualiza los datos locales. Guarda roll.State en _currentState y los valores roll.FirstDie y roll.SecondDie como pareja en _lastRoll.
                     _currentState = roll.State;
                     _lastRoll = (roll.FirstDie, roll.SecondDie);
-
-                    // 5. Muestra el resultado. Escribe en output los valores de ambos dados y el mensaje «Puntuación actualizada.».
 
                     await output.WriteLineAsync($"Tirada: {roll.FirstDie} + {roll.SecondDie} = {roll.FirstDie + roll.SecondDie}");
                     await output.WriteLineAsync("Puntuación actualizada.");
 
-                    // 6. Muestra la advertencia si corresponde. Llama a WriteWarningAsync con roll.EventDeliveryWarning y output, y espera a que termine.
                     await WriteWarningAsync(roll.EventDeliveryWarning, output);
 
                     break;

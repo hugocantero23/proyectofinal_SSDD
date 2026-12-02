@@ -35,7 +35,6 @@ public sealed class RabbitGameEventSubscriber(RabbitMqConnectionOptions options)
 
             try
             {
-                // 1. Crea la factoría de conexiones.
                 var factory = new ConnectionFactory
                 {
                     HostName = ConnectionOptions.Host,
@@ -44,16 +43,13 @@ public sealed class RabbitGameEventSubscriber(RabbitMqConnectionOptions options)
                     Password = ConnectionOptions.Password
                 };
 
-                // 2. Inicializa la conexión con la factoría.
                 var connection = await factory.CreateConnectionAsync(cancellationToken);
 
                 IChannel? channel = null;
                 try
                 {
-                    // 3. Inicializa el canal con la conexión.
                     channel = await connection.CreateChannelAsync(cancellationToken: cancellationToken);
 
-                    // 4. Declara el exchange con el nombre ExchangeName, tipo "topic" y durable.
                     await channel.ExchangeDeclareAsync(
                         exchange: ConnectionOptions.ExchangeName,
                         type: ExchangeType.Topic,
@@ -62,7 +58,6 @@ public sealed class RabbitGameEventSubscriber(RabbitMqConnectionOptions options)
                         arguments: null,
                         cancellationToken: cancellationToken);
 
-                    // 5. Declara una cola temporal y exclusiva para recibir los eventos.
                     var queue = await channel.QueueDeclareAsync(
                         queue: string.Empty,
                         durable: false,
@@ -71,7 +66,6 @@ public sealed class RabbitGameEventSubscriber(RabbitMqConnectionOptions options)
                         arguments: null,
                         cancellationToken: cancellationToken);
 
-                    // 6. Vincula la cola al exchange con la routing key TurnRoutingKey.
                     await channel.QueueBindAsync(
                         queue: queue.QueueName,
                         exchange: ConnectionOptions.ExchangeName,
@@ -79,7 +73,6 @@ public sealed class RabbitGameEventSubscriber(RabbitMqConnectionOptions options)
                         arguments: null,
                         cancellationToken: cancellationToken);
 
-                    // 7. Vincula la cola al exchange con la routing key ScoresRoutingKey.
                     await channel.QueueBindAsync(
                         queue: queue.QueueName,
                         exchange: ConnectionOptions.ExchangeName,
@@ -120,19 +113,16 @@ public sealed class RabbitGameEventSubscriber(RabbitMqConnectionOptions options)
                         return Task.CompletedTask;
                     }
 
-                    // 8. Crea un consumidor asíncrono y suscríbete a los eventos Received y Shutdown.
                     var consumer = new AsyncEventingBasicConsumer(channel);
                     consumer.ReceivedAsync += HandleEventReceivedAsync;
                     consumer.ShutdownAsync += HandleConsumerShutdownAsync;
 
-                    // 9. Inicia la suscripción a la cola con el consumidor creado, usando autoAck = true.
                     await channel.BasicConsumeAsync(
                         queue: queue.QueueName,
                         autoAck: true,
                         consumer: consumer,
                         cancellationToken: cancellationToken);
 
-                    // 10. Asigna la conexión, el canal y el canal de eventos a los campos de la clase.
                     _connection = connection;
                     _channel = channel;
                     _events = events;
