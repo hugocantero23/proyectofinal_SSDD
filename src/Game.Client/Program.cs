@@ -11,10 +11,10 @@ var configuration = new ConfigurationBuilder()
     .Build();
 
 var rabbitOptions = new RabbitMqConnectionOptions(
-    Host: configuration["RabbitMQ:Host"]!,
-    UserName: configuration["RabbitMQ:UserName"]!,
-    Password: configuration["RabbitMQ:Password"]!,
-    Port: int.Parse(configuration["RabbitMQ:Port"]!)
+    Host:      Environment.GetEnvironmentVariable("RABBITMQ_HOST") ?? configuration["RabbitMQ:Host"]!,
+    UserName:  Environment.GetEnvironmentVariable("RABBITMQ_USERNAME") ?? configuration["RabbitMQ:UserName"]!,
+    Password:  Environment.GetEnvironmentVariable("RABBITMQ_PASSWORD") ?? configuration["RabbitMQ:Password"]!,
+    Port: int.Parse(Environment.GetEnvironmentVariable("RABBITMQ_PORT") ?? configuration["RabbitMQ:Port"]!)
 );
 
 var eventSubscriber = new RabbitGameEventSubscriber(rabbitOptions);

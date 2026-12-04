@@ -7,11 +7,11 @@ var builder = WebApplication.CreateBuilder(args);
 
 IConfiguration conf = builder.Configuration;
 
-RabbitMqConnectionOptions rabbitOpt = new RabbitMqConnectionOptions(
-    Host: conf["RabbitMQ:Host"]!,
-    UserName: conf["RabbitMQ:UserName"]!,
-    Password: conf["RabbitMQ:Password"]!,
-    Port: int.Parse(conf["RabbitMQ:Port"]!)
+var rabbitOpt = new RabbitMqConnectionOptions(
+    Host:      Environment.GetEnvironmentVariable("RABBITMQ_HOST") ?? conf["RabbitMQ:Host"]!,
+    UserName:  Environment.GetEnvironmentVariable("RABBITMQ_USERNAME") ?? conf["RabbitMQ:UserName"]!,
+    Password:  Environment.GetEnvironmentVariable("RABBITMQ_PASSWORD") ?? conf["RabbitMQ:Password"]!,
+    Port: int.Parse(Environment.GetEnvironmentVariable("RABBITMQ_PORT") ?? conf["RabbitMQ:Port"]!)
 );
 
 RabbitGameEventPublisher publisher = new RabbitGameEventPublisher(rabbitOpt);
