@@ -14,8 +14,8 @@ RUN dotnet publish src/Game.Server/Game.Server.csproj -c Release -o /app
 WORKDIR /app
 
 ENV GAME_SERVER_URL=http://0.0.0.0:5000
-ENV RabbitMQ__Host=rabbitmq
-ENV RabbitMQ__Port=5672
+ENV RABBITMQ_HOST=rabbitmq
+ENV RABBITMQ_PORT=5672
 
 EXPOSE 5000
 
