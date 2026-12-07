@@ -80,20 +80,20 @@ public sealed class GameGrpcService : GameService.GameServiceBase
     public override async Task<GameReply> Roll(RollRequest request, ServerCallContext context)
     {
 
-        if (!Guid.TryParse(request.GameId, out var gameId)) //PASO 1
+        if (!Guid.TryParse(request.GameId, out var gameId)) 
         {
             throw new RpcException(new Status(StatusCode.InvalidArgument, "El identificador de partida no es válido."));
         }
-        if (!Guid.TryParse(request.PlayerId, out var playerId)) //PASO 2
+        if (!Guid.TryParse(request.PlayerId, out var playerId)) 
         {
             throw new RpcException(new Status(StatusCode.InvalidArgument, "El identificador de jugador no es válido."));
         }
 
         try
         {
-            var result = await _coordinator.RollAsync(gameId, playerId, context.CancellationToken); //PASO 3
+            var result = await _coordinator.RollAsync(gameId, playerId, context.CancellationToken); 
 
-            return new GameReply //PASO 4
+            return new GameReply 
             {
                 State = ToContract(result.State),
                 PlayerId = result.PlayerId.ToString(),
@@ -102,7 +102,7 @@ public sealed class GameGrpcService : GameService.GameServiceBase
                 EventDeliveryWarning = result.EventDeliveryWarning ?? string.Empty
             };
         }
-        catch (GameRuleException exception) //PASO 5
+        catch (GameRuleException exception) 
         {
             throw ToRpcException(exception);
         }

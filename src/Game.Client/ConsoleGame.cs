@@ -17,7 +17,6 @@ public sealed class ConsoleGame(
     private Guid? _playerId;
     private GameSnapshot? _currentState;
     private (int FirstDie, int SecondDie)? _lastRoll;
-    // BEGIN SOLUTION
     private bool _eventStreamAvailable = true;
     private List<GameEvent>? _eventsPendingGameAssociation;
     private const int MaximumLiveMessages = 12;

@@ -3,9 +3,6 @@ syntax = "proto3";
 option csharp_namespace = "Game.Contracts";
 package distributed_dice;
 
-//
-// Completar los huecos marcados con ###
-//
 
 service GameService {
   rpc CreateGame (CreateGameRequest) returns (GameReply);
